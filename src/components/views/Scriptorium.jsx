@@ -309,7 +309,10 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
   const [uploading, setUploading] = useState(() => new Set());
   const undoStack = useRef([]);
   const rootRef = useRef(null);
-  const frameRef = useRef(null);
+  // deux cadres en alternance : le nouveau rendu se charge hors de vue, puis prend la place
+  const frames = useRef([null, null]);
+  const front = useRef(0);
+  const visibleFrame = () => frames.current[front.current];
   const lastHtml = useRef('');
   const importRef = useRef(null);
   const manualRef = useRef(null);
@@ -345,15 +348,22 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
   // défilement — seulement si le rendu a réellement changé.
   useEffect(() => {
     const t = setTimeout(() => {
-      const f = frameRef.current;
-      if (!f || !book) return;
+      const cur = visibleFrame();
+      const back = frames.current[1 - front.current];
+      if (!cur || !back || !book) return;
       const html = storyHTML(book, true);
       if (html === lastHtml.current) return;
       lastHtml.current = html;
       let y = 0;
-      try { y = f.contentWindow.scrollY || 0; } catch (_) { /* ignore */ }
-      f.onload = () => { try { f.contentWindow.scrollTo(0, y); } catch (_) { /* ignore */ } };
-      f.srcdoc = html;
+      try { y = cur.contentWindow.scrollY || 0; } catch (_) { /* ignore */ }
+      // l'ancien rendu reste affiché jusqu'à ce que le nouveau soit prêt et replacé : aucun clignotement
+      back.onload = () => {
+        try { back.contentWindow.scrollTo(0, y); } catch (_) { /* ignore */ }
+        back.style.visibility = 'visible';
+        cur.style.visibility = 'hidden';
+        front.current = 1 - front.current;
+      };
+      back.srcdoc = html;
     }, 240);
     return () => clearTimeout(t);
   });
@@ -484,7 +494,7 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
   }
   function scrollPreviewTo(id) {
     try {
-      const el = frameRef.current.contentDocument.querySelector(`[data-b="${id}"]`);
+      const el = visibleFrame().contentDocument.querySelector(`[data-b="${id}"]`);
       if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } catch (_) { /* ignore */ }
   }
@@ -671,7 +681,8 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
         </aside>
 
         <section className="scr__pv" aria-label="Aperçu">
-          <iframe ref={frameRef} className="scr__frame" title="Aperçu du récit" />
+          <iframe ref={(el) => { frames.current[0] = el; }} className="scr__frame" title="Aperçu du récit" />
+          <iframe ref={(el) => { frames.current[1] = el; }} className="scr__frame" title="Aperçu du récit (suite)" aria-hidden="true" style={{ visibility: 'hidden' }} />
         </section>
       </div>
 
