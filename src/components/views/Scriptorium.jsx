@@ -4,7 +4,7 @@ import { lsGet, lsSet } from '../../lib/util.js';
 import { useSyncedField } from '../../lib/useSyncedField.js';
 import { uploadScreenshot } from '../../lib/board.js';
 import {
-  TYPES, PLACEHOLDER, GLYPH, roman, autoFin, fileBase, storyHTML,
+  TYPES, PLACEHOLDER, GLYPH, roman, autoFin, fileBase, storyHTML, youtubeId,
   newBlock, newAct, normalizeStory, exportable, discordMessages, localImageCount
 } from '../../lib/scriptorium.js';
 import { findBook, newBook, bookTitle, shelfForSurtitre } from '../../lib/bibliotheque.js';
@@ -649,6 +649,18 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
               </section>
             ))}
             <button className="scr-btn scr-add-act" type="button" onClick={addAct}>+ Ajouter une section</button>
+
+            <section className="scr-sec">
+              <div className="scr-sec__h">Musique</div>
+              <label className="scr-fld"><span className="scr-lbl">Lien YouTube</span>
+                <SyncField className="finput" autoComplete="off" placeholder="https://www.youtube.com/watch?v=…" value={book.musique || ''} onValue={(v) => editBook((b) => { b.musique = v; })} />
+              </label>
+              <p className="scr-hint">
+                {!(book.musique || '').trim() ? 'Facultative : une musique jouée en boucle pendant la lecture.'
+                  : youtubeId(book.musique) ? 'Lien reconnu. À la lecture, un bouton « Musique » apparaît en bas à droite ; elle démarre au premier clic ou appui sur la page (les navigateurs interdisent le démarrage automatique).'
+                    : 'Lien YouTube non reconnu : aucune musique ne sera jouée.'}
+              </p>
+            </section>
 
             <section className="scr-sec scr-sec--end">
               <div className="scr-sec__h">Clôture</div>

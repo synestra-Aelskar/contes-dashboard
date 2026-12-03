@@ -32,7 +32,7 @@ function normalizeBook(bk) {
   bk.document = documentOptions(bk.document);
   if (typeof bk.id !== 'string' || !bk.id) bk.id = uid();
   if (typeof bk.shelfId !== 'string') bk.shelfId = null;
-  ['surtitre', 'titre1', 'titre2', 'fin', 'finSub', 'signature', 'createdAt', 'updatedAt'].forEach((k) => { bk[k] = str(bk[k]); });
+  ['surtitre', 'titre1', 'titre2', 'fin', 'finSub', 'signature', 'musique', 'createdAt', 'updatedAt'].forEach((k) => { bk[k] = str(bk[k]); });
   bk.braise = bk.braise !== false;
   if (!Array.isArray(bk.sharedWith)) bk.sharedWith = [];
   bk.sharedWith = bk.sharedWith.filter((id) => typeof id === 'string');

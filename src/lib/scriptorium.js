@@ -107,6 +107,28 @@ function slug(s) {
   return (s || 'recit').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'recit';
 }
+/** Identifiant d'une vidéo YouTube depuis un lien (watch, youtu.be, shorts, embed, music) ou l'identifiant seul ; '' sinon. */
+export function youtubeId(url) {
+  const s = String(url || '').trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s);
+    const h = u.hostname.replace(/^(www|m|music)\./, '');
+    let id = '';
+    if (h === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+    else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+      id = u.searchParams.get('v') || (/^\/(?:shorts|embed|live|v)\/([\w-]{11})/.exec(u.pathname) || [])[1] || '';
+    }
+    return /^[\w-]{11}$/.test(id) ? id : '';
+  } catch { return ''; }
+}
+
+const MUSIC_CSS = '.music{position:fixed;right:16px;bottom:16px;z-index:20;display:inline-flex;align-items:center;gap:.6em;padding:.55em 1em;border:1px solid var(--ember);background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ember);font:11px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(6px)}.music:hover{color:var(--hi)}.music[aria-pressed=true] i{animation:pulse 1.6s ease-in-out infinite}.music i{width:7px;height:7px;border-radius:50%;background:currentColor}.music-fr{position:fixed;left:-9999px;top:0;width:200px;height:200px;border:0}@media print{.music,.music-fr{display:none}}';
+/* Lecteur YouTube sans script externe : iframe enablejsapi pilotée par postMessage.
+ * Le navigateur interdit le démarrage automatique sans geste : le bouton, ou le
+ * premier clic / appui sur la page, lance la musique ; un appui sur le bouton pendant la lecture la met en pause. */
+const MUSIC_JS = '(function(){var f=document.querySelector(".music-fr"),b=document.querySelector(".music");if(!f||!b)return;var on=false,held=false;function c(fn){f.contentWindow.postMessage(JSON.stringify({event:"command",func:fn,args:[]}),"*")}function set(v){on=v;b.setAttribute("aria-pressed",v?"true":"false");b.lastChild.nodeValue=v?"Musique":"Musique coupée";c(v?"playVideo":"pauseVideo")}b.addEventListener("click",function(e){e.stopPropagation();held=true;set(!on)});function first(){removeEventListener("pointerdown",first);if(!held)set(true)}addEventListener("pointerdown",first)})();';
+
 function stripQuotes(t) { return String(t || '').trim().replace(/^[«"“]\s*/, '').replace(/\s*[»"”]$/, ''); }
 
 export function fileBase(s) { return slug([s.surtitre, s.titre1, s.titre2].filter(Boolean).join(' ')); }
@@ -249,7 +271,11 @@ export function storyHTML(s, preview) {
   const acts = s.acts.map((a, i) => `<section class="act"><header class="act-h"><span class="act-n">${roman(i + 1)}</span><span class="act-r"></span><span class="act-t">${E(typo(a.name || ''))}</span></header>${a.blocks.map((b) => blockOut(b, preview)).join('')}</section>`).join('');
   const sig = (s.signature || '').trim() ? `<div class="sig">${E(typo(s.signature.trim()))}</div>` : '';
   const title = (sur ? sur + ' · ' : '') + plain;
-  return `<!doctype html><html lang="fr" data-layout="${doc.layout}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(title)}</title><meta name="description" content="${A(desc)}"><meta property="og:title" content="${A(title)}"><meta property="og:description" content="${A(desc)}"><meta property="og:type" content="article"><meta name="theme-color" content="#0b0a09"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${FONTS}"><style>${STORY_CSS}${documentCSS(doc)}</style></head><body data-layout="${doc.layout}" data-support="${doc.support}"><div class="progress" aria-hidden="true"><i></i></div><header class="hero"><div class="hero-in">${doc.reference ? `<p class="doc-reference">Document numéro ${E(doc.reference)}</p>` : ''}${sur ? `<p class="kicker">${E(sur)}</p>` : ''}<h1>${t1 ? `<span>${E(t1)}</span>` : ''}${t2 ? `<em>${E(t2)}</em>` : ''}${preview && !t1 && !t2 ? '<span style="opacity:.16">Titre du récit</span>' : ''}</h1>${identity}</div><a class="descend" href="#recit">Descendre<i></i></a></header><main id="recit"><div class="col">${acts}<footer class="end">${s.braise !== false ? '<span class="ember" aria-hidden="true"></span>' : ''}${fin ? `<span class="end-t">${E(fin)}</span>` : ''}${(s.finSub || '').trim() ? `<p class="end-s">${T(s.finSub.trim())}</p>` : ''}</footer>${sig}</div></main><script>${STORY_JS}<\/script></body></html>`;
+  const yt = youtubeId(s.musique);
+  const music = !yt ? '' : preview
+    ? '<button class="music" type="button" tabindex="-1" aria-pressed="false" title="Aperçu : la musique ne se joue que dans la lecture"><i></i>Musique</button>'
+    : `<iframe class="music-fr" title="Musique" allow="autoplay" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${yt}?enablejsapi=1&amp;loop=1&amp;playlist=${yt}&amp;controls=0&amp;playsinline=1"></iframe><button class="music" type="button" aria-pressed="false"><i></i>Musique coupée</button>`;
+  return `<!doctype html><html lang="fr" data-layout="${doc.layout}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${E(title)}</title><meta name="description" content="${A(desc)}"><meta property="og:title" content="${A(title)}"><meta property="og:description" content="${A(desc)}"><meta property="og:type" content="article"><meta name="theme-color" content="#0b0a09"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${FONTS}"><style>${STORY_CSS}${documentCSS(doc)}${yt ? MUSIC_CSS : ''}</style></head><body data-layout="${doc.layout}" data-support="${doc.support}"><div class="progress" aria-hidden="true"><i></i></div><header class="hero"><div class="hero-in">${doc.reference ? `<p class="doc-reference">Document numéro ${E(doc.reference)}</p>` : ''}${sur ? `<p class="kicker">${E(sur)}</p>` : ''}<h1>${t1 ? `<span>${E(t1)}</span>` : ''}${t2 ? `<em>${E(t2)}</em>` : ''}${preview && !t1 && !t2 ? '<span style="opacity:.16">Titre du récit</span>' : ''}</h1>${identity}</div><a class="descend" href="#recit">Descendre<i></i></a></header><main id="recit"><div class="col">${acts}<footer class="end">${s.braise !== false ? '<span class="ember" aria-hidden="true"></span>' : ''}${fin ? `<span class="end-t">${E(fin)}</span>` : ''}${(s.finSub || '').trim() ? `<p class="end-s">${T(s.finSub.trim())}</p>` : ''}</footer>${sig}</div></main>${music}<script>${STORY_JS}${yt && !preview ? MUSIC_JS : ''}<\/script></body></html>`;
 }
 
 /* ---------- modèle ---------- */
@@ -262,7 +288,7 @@ export function newAct(blockTypes) { return { id: sid(), name: '', blocks: block
 export function emptyStory() {
   return {
     document: documentOptions(),
-    v: 1, surtitre: 'Prologue', titre1: '', titre2: '', fin: '', finSub: '', braise: true, signature: '',
+    v: 1, surtitre: 'Prologue', titre1: '', titre2: '', fin: '', finSub: '', braise: true, signature: '', musique: '',
     acts: [newAct(['lead', 'p'])]
   };
 }
@@ -274,7 +300,7 @@ export function normalizeStory(o) {
   return {
     document: documentOptions(o.document),
     v: 1, surtitre: String(o.surtitre ?? ''), titre1: String(o.titre1 ?? ''), titre2: String(o.titre2 ?? ''),
-    fin: String(o.fin ?? ''), finSub: String(o.finSub ?? ''), braise: o.braise !== false, signature: String(o.signature ?? ''),
+    fin: String(o.fin ?? ''), finSub: String(o.finSub ?? ''), braise: o.braise !== false, signature: String(o.signature ?? ''), musique: String(o.musique ?? ''),
     acts: o.acts.map((a) => ({
       id: sid(),
       name: String(a?.name ?? ''),
@@ -290,7 +316,7 @@ export function exportable(s) {
   return {
     document: documentOptions(s.document),
     v: 1, surtitre: s.surtitre, titre1: s.titre1, titre2: s.titre2, fin: s.fin, finSub: s.finSub,
-    braise: s.braise !== false, signature: s.signature,
+    braise: s.braise !== false, signature: s.signature, musique: s.musique || '',
     acts: s.acts.map((a) => ({
       name: a.name,
       blocks: a.blocks.map((b) => (b.type === 'image' ? { type: 'image', src: b.src || '', caption: b.caption || '' } : { type: b.type, text: b.text || '' }))
