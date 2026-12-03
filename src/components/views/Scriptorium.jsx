@@ -657,7 +657,7 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
               </label>
               <p className="scr-hint">
                 {!(book.musique || '').trim() ? 'Facultative : une musique jouée en boucle pendant la lecture.'
-                  : youtubeId(book.musique) ? 'Lien reconnu. À la lecture, un bouton « Musique » et un réglage du volume (50 % au départ) apparaissent en bas à droite ; elle démarre d’elle-même ; si le navigateur la bloque, le premier clic sur la page la lance.'
+                  : youtubeId(book.musique) ? 'Lien reconnu. À la lecture, un bouton « Musique » et un réglage du volume (30 % au départ) apparaissent en bas à droite ; elle démarre d’elle-même ; si le navigateur la bloque, le premier clic sur la page la lance.'
                     : 'Lien YouTube non reconnu : aucune musique ne sera jouée.'}
               </p>
             </section>
