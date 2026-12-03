@@ -122,13 +122,27 @@ function Tools({ first, last, onUp, onDown, onDelete, what }) {
   );
 }
 
-function BlockEditor({ b, first, last, busy, onPatch, onType, onMove, onDelete, onImage, onFocus }) {
+function BlockEditor({ b, first, last, busy, menu, onMenu, onAddAbove, onPatch, onType, onMove, onDelete, onImage, onFocus }) {
   const [over, setOver] = useState(false);
   const dragOn = (e) => { e.preventDefault(); setOver(true); };
 
   return (
     <div className={'scr-blk scr-blk--' + b.type} data-scr-b={b.id} onFocus={onFocus}>
+      {menu && (
+        <div className="scr-add scr-add--above">
+          <div className="scr-add__menu">
+            {Object.entries(TYPES).map(([k, v], n) => (
+              <button key={k} type="button" autoFocus={n === 0} onClick={() => onAddAbove(k)}>
+                <i className={'scr-gl scr-gl--' + k} aria-hidden="true">{GLYPH[k]}</i><b>{v}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="scr-blk__h">
+        <span className="scr-add scr-add--above-btn">
+          <button type="button" className="scr-add__above" title="Ajouter un bloc au-dessus" aria-label="Ajouter un bloc au-dessus" aria-expanded={!!menu} onClick={onMenu}>+</button>
+        </span>
         <select className="scr-blk__type" aria-label="Type de bloc" value={b.type} onChange={(e) => onType(e.target.value)}>
           {Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
@@ -454,9 +468,14 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
     });
     pendingFocus.current = focusSel(blockId);
   }
-  function addBlock(actId, type) {
+  function addBlock(actId, type, beforeId) {
     const nb = newBlock(type);
-    editBook((b) => { const a = actOf(b, actId); if (a) a.blocks.push(nb); });
+    editBook((b) => {
+      const a = actOf(b, actId);
+      if (!a) return;
+      const at = beforeId ? a.blocks.findIndex((y) => y.id === beforeId) : -1;
+      if (at >= 0) a.blocks.splice(at, 0, nb); else a.blocks.push(nb);
+    });
     setOpenMenu(null);
     pendingFocus.current = focusSel(nb.id);
   }
@@ -622,6 +641,9 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
                   {a.blocks.map((x, j) => (
                     <BlockEditor
                       key={x.id} b={x} first={j === 0} last={j === a.blocks.length - 1} busy={uploading.has(x.id)}
+                      menu={openMenu === 'above:' + x.id}
+                      onMenu={() => setOpenMenu(openMenu === 'above:' + x.id ? null : 'above:' + x.id)}
+                      onAddAbove={(t) => addBlock(a.id, t, x.id)}
                       onPatch={(fn) => patchBlock(a.id, x.id, fn)}
                       onType={(t) => setBlockType(a.id, x.id, t)}
                       onMove={(dir) => moveBlock(a.id, x.id, dir)}
