@@ -303,6 +303,15 @@ function AppearanceEditor({ book, editBook }) {
     <div className="scr-sec__h">Identité du document</div>
     {Object.entries(DOCUMENT_FIELDS).map(([k,label]) => <label className="scr-fld" key={k}><span className="scr-lbl">{label}</span><SyncField className="finput" value={d[k]} onValue={v => patch(k,v)} placeholder={{reference:'0098',author:'Roy Hawkins',institution:'Département des études spirituelles',date:'Jour de Kora, An 5985',classification:'Confidentiel — Archives du Conseil'}[k]} /></label>)}
     <p className="scr-hint">Les champs vides sont masqués. L’auteur apparaît sous le titre ; la signature reste en pied de document.</p>
+    <div className="scr-sec__h">Musique d’ambiance</div>
+    <label className="scr-fld"><span className="scr-lbl">Lien YouTube</span>
+      <SyncField className="finput" autoComplete="off" placeholder="https://www.youtube.com/watch?v=…" value={book.musique || ''} onValue={(v) => editBook((b) => { b.musique = v; })} />
+    </label>
+    <p className="scr-hint">
+      {!(book.musique || '').trim() ? 'Facultative : une musique jouée en boucle pendant la lecture.'
+        : youtubeId(book.musique) ? 'Lien reconnu. À la lecture, un bouton « Musique » et un réglage du volume (30 % au départ) apparaissent en bas à droite ; elle démarre d’elle-même ; si le navigateur la bloque, le premier clic sur la page la lance.'
+          : 'Lien YouTube non reconnu : aucune musique ne sera jouée.'}
+    </p>
   </section>;
 }
 
@@ -671,18 +680,6 @@ export default function Scriptorium({ state, mutate, setView, canEdit }) {
               </section>
             ))}
             <button className="scr-btn scr-add-act" type="button" onClick={addAct}>+ Ajouter une section</button>
-
-            <section className="scr-sec">
-              <div className="scr-sec__h">Musique</div>
-              <label className="scr-fld"><span className="scr-lbl">Lien YouTube</span>
-                <SyncField className="finput" autoComplete="off" placeholder="https://www.youtube.com/watch?v=…" value={book.musique || ''} onValue={(v) => editBook((b) => { b.musique = v; })} />
-              </label>
-              <p className="scr-hint">
-                {!(book.musique || '').trim() ? 'Facultative : une musique jouée en boucle pendant la lecture.'
-                  : youtubeId(book.musique) ? 'Lien reconnu. À la lecture, un bouton « Musique » et un réglage du volume (30 % au départ) apparaissent en bas à droite ; elle démarre d’elle-même ; si le navigateur la bloque, le premier clic sur la page la lance.'
-                    : 'Lien YouTube non reconnu : aucune musique ne sera jouée.'}
-              </p>
-            </section>
 
             <section className="scr-sec scr-sec--end">
               <div className="scr-sec__h">Clôture</div>
