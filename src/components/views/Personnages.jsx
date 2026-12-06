@@ -38,7 +38,7 @@ function XpRow({ char, row, mutate, sessions, goToSession }) {
         onBlur={() => patch((r) => { r.amount = amount.trim(); })}
       />
       <textarea
-        ref={reasonRef} className="field field--area" rows={2} placeholder="Raison du gain"
+        ref={reasonRef} className="field field--area field--area-sm" rows={1} placeholder="Raison du gain"
         value={reason}
         onChange={(e) => { const v = e.target.value; setReason(v); patch((r) => { r.reason = v; }); }}
         onBlur={() => patch((r) => { r.reason = reason.trim(); })}
@@ -167,7 +167,7 @@ function AdminXpTab({ state, char, mutate, goToSession }) {
       <div className="chr__block">
         <h4 className="chr__h">Participation<span className="count"> ({participations.length})</span></h4>
         {participations.length ? (
-          <ul className="chr__list">
+          <ul className="chr__list chr__list--chips">
             {participations.map((s) => (
               <li key={s.id}>
                 <SessionLink sessions={state.sessions} sessionId={s.id} goToSession={goToSession} />
@@ -181,7 +181,7 @@ function AdminXpTab({ state, char, mutate, goToSession }) {
       <div className="chr__block">
         <h4 className="chr__h">XP<span className="count"> (total {totalXp})</span></h4>
         <div className="xptable xptable--char">
-          <div className="xptable__head"><span>XP</span><span>Raison</span><span /></div>
+          <div className="xptable__head"><span>XP</span><span>Raison</span><span>Séance</span><span /></div>
           {xp.map((r) => (
             <XpRow
               key={r.id} char={char} row={r} mutate={mutate}

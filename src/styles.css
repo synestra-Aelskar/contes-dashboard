@@ -675,13 +675,19 @@ h1{ margin:.24em 0 0; font-family:var(--f-display); font-weight:600; font-size:c
 /* Onglet personnage : colonne étroite (360px), pas la place pour 4
    colonnes côte à côte — XP + Raison sur une ligne, la séance liée en
    dessous sur toute la largeur. */
-.xptable--char .xptable__head{ grid-template-columns:56px 1fr 24px; }
-.xptable--char .xprow{ grid-template-columns:56px 1fr 24px; grid-template-rows:auto auto; }
-.xptable--char .xprow > input{ grid-column:1; grid-row:1; }
+.xptable--char{ gap:6px; }
+.xptable--char .xptable__head{ grid-template-columns:64px minmax(0,1fr) 190px 24px; gap:10px; padding:0 0 2px; }
+.xptable--char .xprow{ grid-template-columns:64px minmax(0,1fr) 190px 24px; gap:10px; align-items:start; padding:6px 0; border-top:1px solid var(--rule); }
+.xptable--char .xprow > input{ grid-column:1; grid-row:1; height:38px; }
 .xptable--char .xprow > textarea{ grid-column:2; grid-row:1; }
-.xptable--char .xprow > button{ grid-column:3; grid-row:1; }
-.xptable--char .xprow > .xprow__date{ grid-column:1 / -1; grid-row:2; flex-direction:row; align-items:center; }
-.xptable--char .xprow__date select{ max-width:220px; }
+.xptable--char .xprow > .xprow__date{ grid-column:3; grid-row:1; flex-direction:row; align-items:center; gap:6px; }
+.xptable--char .xprow > button{ grid-column:4; grid-row:1; height:38px; }
+.xptable--char .xprow__date select{ flex:1; min-width:0; height:38px; }
+.xptable--char .backlink{ font-size:0; flex:none; }
+.xptable--char .backlink::before{ content:"↗"; font-size:14px; }
+.xptable--char > .tbtn{ align-self:flex-start; margin-top:4px; }
+.chr__list--chips{ flex-direction:row; flex-wrap:wrap; gap:6px; }
+.chr__list--chips li{ padding:3px 9px; border:1px solid var(--rule); border-radius:2px; }
 
 /* Vue Séance en cours : pleine largeur, 5 colonnes de même hauteur — la
    raison n'a plus besoin de dominer la ligne, elle s'agrandit au clic. */
@@ -710,6 +716,11 @@ h1{ margin:.24em 0 0; font-family:var(--f-display); font-weight:600; font-size:c
 
 @media (max-width:960px){
   .xptable__head{ display:none; }
+  .xptable--char .xprow{ grid-template-columns:56px minmax(0,1fr) 24px; }
+  .xptable--char .xprow > .xprow__date{ grid-column:1 / -1; grid-row:2; }
+  .xptable--char .xprow > button{ grid-column:3; }
+  .xptable--char .backlink{ font-size:inherit; }
+  .xptable--char .backlink::before{ content:none; }
   .xptable--session .xprow{ grid-template-columns:1fr; }
 }
 
