@@ -12,11 +12,12 @@ import { newBook, bookTitle, bindingIndex, spineWidth, bookStats, idVariant } fr
  * on déplace les livres par glisser-déposer, on les lit, et on les ouvre
  * dans le Scriptorium (outil d'édition) pour les écrire. */
 const SEL_KEY = 'ccm.bibliotheque.sel';
-const DRAG_TYPE = 'text/x-ccm-book';
+export const DRAG_TYPE = 'text/x-ccm-book';
 
-function ShelfName({ shelf, mutate, readOnly }) {
+/** `listOf(état)` rend le tableau d'étagères qui contient celle-ci (celles du MJ par défaut). */
+export function ShelfName({ shelf, mutate, readOnly, listOf = (s) => s.bibliotheque.shelves }) {
   const [name, setName, ref] = useSyncedField(shelf.name);
-  const patch = (fn) => mutate((s) => { const x = s.bibliotheque.shelves.find((y) => y.id === shelf.id); if (x) fn(x); });
+  const patch = (fn) => mutate((s) => { const x = listOf(s).find((y) => y.id === shelf.id); if (x) fn(x); });
   return (
     <input
       ref={ref} className="lib-plaque" value={name} placeholder="Étagère sans nom" readOnly={readOnly}

@@ -104,7 +104,36 @@ export function normalizeBibliotheque(out) {
     });
   }
   delete out.fichesNarratives;
+  if (!bib.perso || typeof bib.perso !== 'object' || Array.isArray(bib.perso)) bib.perso = {};
+  Object.keys(bib.perso).forEach((uid2) => {
+    const p = bib.perso[uid2];
+    if (!p || typeof p !== 'object') { delete bib.perso[uid2]; return; }
+    p.shelves = (Array.isArray(p.shelves) ? p.shelves : []).filter((s) => s && typeof s === 'object' && typeof s.id === 'string' && s.id)
+      .map((s) => { s.name = str(s.name); return s; });
+    if (!p.place || typeof p.place !== 'object' || Array.isArray(p.place)) p.place = {};
+  });
   out.bibliotheque = bib;
+}
+
+/** Bibliothèque personnelle d'un joueur : les livres partagés avec ses
+ * personnages, rangés sur (1) les étagères du MJ qui portent au moins un de
+ * ces livres (« importées », en lecture seule) et (2) ses propres étagères
+ * (`bibliotheque.perso[userId]` = { shelves, place:{ idLivre: idÉtagère } }).
+ * `place` ne sert qu'à ranger autrement que le MJ ; `shelfOf(livre)` rend
+ * l'étagère effective (ou null si le livre n'a plus d'étagère). */
+export function personalLibrary(state, userId) {
+  const bib = state.bibliotheque || { shelves: [], books: [] };
+  const books = booksSharedWith(state, userId);
+  const perso = (bib.perso && bib.perso[userId]) || { shelves: [], place: {} };
+  const imported = (bib.shelves || []).filter((sh) => books.some((b) => b.shelfId === sh.id));
+  const own = perso.shelves;
+  const valid = new Set([...imported, ...own].map((s) => s.id));
+  const shelfOf = (b) => {
+    const p = perso.place[b.id];
+    if (p && valid.has(p)) return p;
+    return valid.has(b.shelfId) ? b.shelfId : null;
+  };
+  return { books, imported, own, shelfOf };
 }
 
 /** Nouveau livre vierge rangé sur `shelfId` ; le surtitre par défaut suit
